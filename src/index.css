@@ -1,0 +1,71 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--font-sans);
+    background-color: #07090e;
+    color: #f1f5f9;
+  }
+
+  html[lang="ar"] body {
+    font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Dark-mode styling for Leaflet map & OpenStreetMap tiles (always LTR inside canvas) */
+.leaflet-container {
+  direction: ltr;
+  background-color: #07090e !important;
+  font-family: var(--font-sans) !important;
+}
+
+.leaflet-osm-dark {
+  filter: invert(92%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(75%);
+}
+
+.leaflet-control-attribution {
+  background: rgba(7, 9, 14, 0.82) !important;
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+  border-top: 1px solid #1e293b;
+  border-left: 1px solid #1e293b;
+}
+
+.leaflet-control-attribution a {
+  color: #38bdf8 !important;
+}
+
+/* Custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0b0e17;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e293b;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* Range slider precision styling */
+input[type="range"] {
+  accent-color: #06b6d4;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "AtlasSat Maroc",
+  "description": "Plateforme d'analyse d'imagerie satellitaire Sentinel-2 L2A et d'exploration d'anomalies de terrain au Maroc (NDVI, NDWI, SWIR1/NIR).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
