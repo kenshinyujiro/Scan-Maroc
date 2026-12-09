@@ -81,4 +81,5 @@ export interface DocumentAnalysisResult {
   candidates: MoroccoCandidateZone[];
   disclaimer_fr: string;
   disclaimer_ar: string;
+  aws_analyser?: import('./geospatial').AwsAnalyserTelemetry;
 }

@@ -3,21 +3,42 @@
 
 @layer base {
   :root {
+    --font-display: "Chakra Petch", "Plus Jakarta Sans", sans-serif;
     --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    --surface-obsidian: #05070b;
+    --surface-command: #0a0e15;
+    --surface-elevated: #0f1520;
+    --border-hairline: #1a2333;
+    --accent-gold: #d4a43a;
   }
 
   html,
   body,
   #root {
     height: 100%;
+    min-height: 100dvh;
     font-family: var(--font-sans);
-    background-color: #07090e;
-    color: #f1f5f9;
+    background-color: var(--surface-obsidian);
+    color: #eef2f7;
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   html[lang="ar"] body {
     font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", sans-serif;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  html[lang="ar"] .font-display {
+    font-family: "IBM Plex Sans Arabic", var(--font-display);
   }
 
   .font-mono {
@@ -26,46 +47,82 @@
   }
 }
 
+/* Subtle tactical cartographic coordinate grid for sovereign command backdrop */
+.tactical-grid-bg {
+  background-color: #05070b;
+  background-image:
+    radial-gradient(ellipse 75% 55% at 50% 25%, rgba(212, 164, 58, 0.06), transparent 70%),
+    linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px);
+  background-size: 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* Sovereign gold hairline rule */
+.gold-hairline {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 164, 58, 0.18) 18%,
+    rgba(212, 164, 58, 0.65) 50%,
+    rgba(212, 164, 58, 0.18) 82%,
+    transparent 100%
+  );
+}
+
 /* Dark-mode styling for Leaflet map & OpenStreetMap tiles (always LTR inside canvas) */
 .leaflet-container {
   direction: ltr;
-  background-color: #07090e !important;
+  background-color: #05070b !important;
   font-family: var(--font-sans) !important;
 }
 
 .leaflet-osm-dark {
-  filter: invert(92%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(75%);
+  filter: invert(93%) hue-rotate(180deg) brightness(88%) contrast(94%) saturate(65%);
+}
+
+/* Radiographic /X-Ray overlay layers (never blanks Leaflet GPU-composited tiles) */
+.xray-radiograph-overlay {
+  background: rgba(18, 175, 220, 0.28);
+  mix-blend-mode: color;
+}
+
+.xray-radiograph-contrast {
+  background: radial-gradient(circle at 50% 50%, rgba(12, 165, 233, 0.08) 0%, rgba(2, 16, 28, 0.42) 100%),
+    linear-gradient(to right, rgba(34, 211, 238, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.11) 1px, transparent 1px);
+  background-size: 100% 100%, 48px 48px, 48px 48px;
 }
 
 .leaflet-control-attribution {
-  background: rgba(7, 9, 14, 0.82) !important;
-  color: #94a3b8 !important;
+  background: rgba(5, 7, 11, 0.88) !important;
+  color: #8492a6 !important;
   font-size: 10px !important;
-  border-top: 1px solid #1e293b;
-  border-left: 1px solid #1e293b;
+  font-family: var(--font-mono) !important;
+  border-top: 1px solid #1a2333;
+  border-left: 1px solid #1a2333;
 }
 
 .leaflet-control-attribution a {
-  color: #38bdf8 !important;
+  color: #d4a43a !important;
 }
 
-/* Custom dark scrollbar */
+/* Precision dark scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #0b0e17;
+  background: #070a10;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 3px;
+  background: #1f2b3d;
+  border-radius: 2px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
+  background: #33455f;
 }
 
 /* Range slider precision styling */
 input[type="range"] {
-  accent-color: #06b6d4;
+  accent-color: #d4a43a;
 }

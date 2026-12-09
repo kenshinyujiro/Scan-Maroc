@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "ScanArchive": {
+      "title": "ScanArchive",
+      "description": "Saved satellite scan dossier for a Moroccan reconnaissance site with top targets, Au/Ag telemetry, and field notes.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the operator who saved this scan archive."
+        },
+        "siteName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable site or region label."
+        },
+        "regionLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Inferred Moroccan historical region."
+        },
+        "centerLat": {
+          "type": "number",
+          "description": "Site center latitude in WGS84 degrees."
+        },
+        "centerLon": {
+          "type": "number",
+          "description": "Site center longitude in WGS84 degrees."
+        },
+        "bbox": {
+          "type": "array",
+          "description": "Bounding box [west, south, east, north] (4 numbers)."
+        },
+        "precisionMode": {
+          "type": "string",
+          "enum": ["standard", "high_precision", "ultra_forensic"],
+          "description": "Precision mode used during the scan."
+        },
+        "cavitiesCount": {
+          "type": "number",
+          "description": "Number of confirmed cavity targets."
+        },
+        "cachesCount": {
+          "type": "number",
+          "description": "Number of confirmed cache targets."
+        },
+        "topGoldScorePct": {
+          "type": "number",
+          "description": "Highest Au compatibility score across cache targets."
+        },
+        "topSilverScorePct": {
+          "type": "number",
+          "description": "Highest Ag compatibility score across cache targets."
+        },
+        "coregResidualM": {
+          "type": "number",
+          "description": "Residual cross-sensor co-registration shift in meters."
+        },
+        "convergenceGrade": {
+          "type": "string",
+          "enum": ["A+", "A", "B"],
+          "description": "Top 5-indicator convergence grade."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1200,
+          "description": "Operator field observations and XP Xtrem Hunter notes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "verified_field", "archived"],
+          "description": "Field verification lifecycle status."
+        },
+        "targets": {
+          "type": "array",
+          "description": "Compact list of up to 20 saved target waypoints (id, kind, lat, lon, label, confidencePct, depthLabel)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "siteName",
+        "regionLabel",
+        "centerLat",
+        "centerLon",
+        "bbox",
+        "precisionMode",
+        "cavitiesCount",
+        "cachesCount",
+        "topGoldScorePct",
+        "topSilverScorePct",
+        "coregResidualM",
+        "convergenceGrade",
+        "notes",
+        "status",
+        "targets",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SignatureLibrary": {
+      "title": "SignatureLibrary",
+      "description": "Reusable multi-point GPS reference library for signature matching (wells, matmoura silos, toufri, or multi-band).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the operator who owns this reference library."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Library title."
+        },
+        "matchClass": {
+          "type": "string",
+          "enum": ["all", "well", "matmoura", "toufri_jalat"],
+          "description": "Target structure class for specialized matching."
+        },
+        "points": {
+          "type": "array",
+          "description": "Bounded array of up to 40 reference GPS coordinate maps {lat, lon, label}."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "matchClass",
+        "points",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/scanArchives/{archiveId}": {
+      "schema": {
+        "$ref": "#/entities/ScanArchive"
+      },
+      "description": "Operator-private saved satellite scan dossiers with compact target waypoints and field notes."
+    },
+    "/signatureLibraries/{libraryId}": {
+      "schema": {
+        "$ref": "#/entities/SignatureLibrary"
+      },
+      "description": "Operator-private reusable GPS reference signature libraries synced across devices."
+    }
+  }
+}

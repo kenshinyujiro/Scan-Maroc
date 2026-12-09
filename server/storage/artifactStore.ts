@@ -1,4 +1,4 @@
-import type { ServerConfig } from '../config';
+import type { ServerConfig } from '../config.ts';
 
 export interface StoredArtifactDescriptor {
   key: string;
@@ -13,9 +13,12 @@ export interface StoredArtifactDescriptor {
  * Local preview uses in-memory metadata tracking; production AWS Lambda swaps to @aws-sdk/client-s3 PutObject/GetSignedUrl.
  */
 export class ArtifactStore {
+  private readonly config: ServerConfig;
   private readonly records = new Map<string, { contentType: string; bytes: number; createdAt: string }>();
 
-  constructor(private readonly config: ServerConfig) {}
+  constructor(config: ServerConfig) {
+    this.config = config;
+  }
 
   describeTarget(key: string): StoredArtifactDescriptor {
     return {

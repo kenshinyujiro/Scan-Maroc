@@ -1,5 +1,4 @@
-import React, { useState } from 'react';
-import coatOfArmsImg from '../assets/images/moroccan_coat_arms_1796417648992.jpg';
+import React from 'react';
 
 interface MoroccanEmblemProps {
   size?: 'sm' | 'md' | 'lg';
@@ -12,51 +11,55 @@ export const MoroccanEmblem: React.FC<MoroccanEmblemProps> = ({
   alt = 'Armoiries du Royaume du Maroc — AtlasSat Maroc',
   className = '',
 }) => {
-  const [imgError, setImgError] = useState(false);
-
   const dims =
     size === 'lg'
-      ? 'w-24 h-24 sm:w-28 sm:h-28 rounded-xl'
+      ? 'w-24 h-24 sm:w-28 sm:h-28 rounded-sm p-1.5'
       : size === 'md'
-        ? 'w-12 h-12 rounded-lg'
-        : 'w-8 h-8 rounded-md';
+        ? 'w-12 h-12 rounded-sm p-1'
+        : 'w-9 h-9 rounded-sm p-0.5';
 
-  if (imgError) {
-    return (
-      <div
-        role="img"
-        aria-label={alt}
-        className={`${dims} shrink-0 bg-[#0B0F17] border border-amber-500/40 flex items-center justify-center ${className}`}
-      >
-        <svg viewBox="0 0 48 48" className="w-3/4 h-3/4" aria-hidden="true">
-          <path
-            d="M24 5L38 11V24C38 33 31.5 39.5 24 43C16.5 39.5 10 33 10 24V11L24 5Z"
-            fill="#991B1B"
-            stroke="#F59E0B"
-            strokeWidth="2.2"
-          />
-          <polygon
-            points="24,14 26.8,22.2 35.4,22.2 28.4,27.2 31,35.4 24,30.4 17,35.4 19.6,27.2 12.6,22.2 21.2,22.2"
-            fill="none"
-            stroke="#10B981"
-            strokeWidth="2"
-          />
-        </svg>
-      </div>
-    );
-  }
+  const outerRing =
+    size === 'lg'
+      ? 'border border-[#D4A43A]/60 bg-[#05070B] shadow-[0_0_28px_rgba(212,164,58,0.16)]'
+      : 'border border-[#D4A43A]/45 bg-[#05070B]';
 
   return (
     <div
-      className={`${dims} shrink-0 overflow-hidden bg-[#07090E] border border-amber-500/35 flex items-center justify-center ${className}`}
+      role="img"
+      aria-label={alt}
+      className={`relative ${dims} ${outerRing} shrink-0 flex items-center justify-center select-none ${className}`}
     >
-      <img
-        src={coatOfArmsImg}
-        alt={alt}
-        referrerPolicy="no-referrer"
-        onError={() => setImgError(true)}
-        className="w-full h-full object-cover select-none"
-      />
+      {size === 'lg' && (
+        <>
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-1 -left-1 w-2.5 h-2.5 border-t border-l border-[#D4A43A]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-1 -right-1 w-2.5 h-2.5 border-t border-r border-[#D4A43A]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-1 -left-1 w-2.5 h-2.5 border-b border-l border-[#D4A43A]"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-1 -right-1 w-2.5 h-2.5 border-b border-r border-[#D4A43A]"
+          />
+        </>
+      )}
+      <div
+        className={`w-full h-full rounded-[2px] border border-[#D4A43A]/25 bg-black flex items-center justify-center overflow-hidden ${
+          size === 'lg' ? 'p-1.5' : 'p-0.5'
+        }`}
+      >
+        <img
+          src="/assets/aistudio/Coat_of_arms_of_Morocco_dark.png"
+          alt={alt}
+          className="w-full h-full object-contain select-none drop-shadow-[0_0_8px_rgba(212,164,58,0.22)]"
+        />
+      </div>
     </div>
   );
 };

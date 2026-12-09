@@ -3,9 +3,76 @@ import type {
   LayerConfig,
   PresetZone,
   ReferencePointInput,
+  SatelliteConstellationId,
   SpectralLayerKey,
   ZoneSizeOption,
-} from '../types/geospatial';
+} from '../types/geospatial.ts';
+
+export interface SatelliteConstellationMeta {
+  id: SatelliteConstellationId;
+  nameFr: string;
+  nameAr: string;
+  agency: string;
+  bandSpec: string;
+  roleFr: string;
+  roleAr: string;
+}
+
+export const ALL_SATELLITE_IDS: SatelliteConstellationId[] = [
+  'sentinel2',
+  'alos_palsar',
+  'sentinel1_sar',
+  'landsat_thermal',
+  'cop_dem',
+];
+
+export const SATELLITE_CONSTELLATIONS: SatelliteConstellationMeta[] = [
+  {
+    id: 'sentinel2',
+    nameFr: 'Sentinel-2 L2A',
+    nameAr: 'سنتينل-2 الطيفي',
+    agency: 'ESA',
+    bandSpec: 'SWIR + VNIR 10m',
+    roleFr: 'Sols remaniés, chaux, humidité & cropmarks',
+    roleAr: 'اضطراب التربة، الجير، الرطوبة والعلامات السطحية',
+  },
+  {
+    id: 'alos_palsar',
+    nameFr: 'ALOS PALSAR-2',
+    nameAr: 'رادار ALOS PALSAR-2',
+    agency: 'JAXA',
+    bandSpec: 'L-Band 23.6 cm HH/HV',
+    roleFr: 'Pénétration profonde 1–3 m (cavités & murs enfouis)',
+    roleAr: 'اختراق عميق 1–3 م بالتربة الجافة (فراغات وجدران)',
+  },
+  {
+    id: 'sentinel1_sar',
+    nameFr: 'Sentinel-1 RTC',
+    nameAr: 'رادار Sentinel-1',
+    agency: 'ESA',
+    bandSpec: 'C-Band 5.6 cm VV/VH',
+    roleFr: 'Réflecteurs angulaires, densité & micro-affaissement',
+    roleAr: 'العاكسات الزاوية، الكثافة وهبوط أسقف الفراغات',
+  },
+  {
+    id: 'landsat_thermal',
+    nameFr: 'Landsat-8/9 TIRS-2',
+    nameAr: 'لاندسات 8/9 الحراري',
+    agency: 'NASA/USGS',
+    bandSpec: 'LWIR 10.9 µm + Oxydes',
+    roleFr: 'Température IR réelle (°C) & halos d’oxydes ferriques',
+    roleAr: 'حرارة تحت الحمراء (°C) وهالات أكاسيد المعادن',
+  },
+  {
+    id: 'cop_dem',
+    nameFr: 'OpenTopography DEM',
+    nameAr: 'تضاريس OpenTopography DEM',
+    agency: 'OpenTopography / ESA',
+    bandSpec: 'COP30 / SRTM 30m',
+    roleFr: 'Micro-dépressions (matmouras) & tertres enfouis',
+    roleAr: 'الانخفاضات الدقيقة (المطامير) والركام الأثري',
+  },
+];
 
 export const MOROCCO_DEFAULT_CENTER: [number, number] = [31.21, -7.87];
 export const MOROCCO_DEFAULT_ZOOM = 14;
@@ -148,61 +215,118 @@ export const LAYER_CONFIGS: Record<SpectralLayerKey, LayerConfig> = {
       { value: 1.25, color: '#f0f921' },
     ],
   },
+  clay_carbonate: {
+    id: 'clay_carbonate',
+    shortLabelFr: 'Argile & Chaux',
+    shortLabelAr: 'الجير والردم',
+    labelFr: 'Sentinel-2 SWIR1/SWIR2 · Argile, Chaux & Remblai Humain',
+    labelAr: 'سنتينل-2 · مؤشر الجير والطين والردم البشري القديم',
+    formula: 'B11 (1610 nm) / B12 (2190 nm) · Absorption OH / Carbonates',
+    interpretationFr:
+      'Isole les fosses remblayées, mortiers de chaux, briques de terre crue et argiles excavées par rapport au roc naturel.',
+    interpretationAr:
+      'يعزل الحفر المعاد ردمها وملاط الجير والطين المهيج والرماد المدفون عن الصخر الطبيعي غير الممسوس.',
+    stops: [
+      { value: 0.75, color: '#0f172a' },
+      { value: 1.15, color: '#581c87' },
+      { value: 1.55, color: '#be185d' },
+      { value: 1.95, color: '#f59e0b' },
+      { value: 2.4, color: '#fef08a' },
+    ],
+  },
   palsar: {
     id: 'palsar',
-    shortLabelFr: 'PALSAR SAR',
-    shortLabelAr: 'PALSAR',
-    labelFr: 'Radar PALSAR L-Band · Rétrodiffusion & Linéaments',
-    labelAr: 'رادار PALSAR L-Band · الخشونة والبصمة البنيوية',
-    formula: 'σ° L-Band HH/HV · Pénétration sèche & linéaments',
+    shortLabelFr: 'PALSAR-2 L',
+    shortLabelAr: 'PALSAR-2',
+    labelFr: 'JAXA ALOS PALSAR-2 L-Band · Pénétration Profonde (23.6 cm)',
+    labelAr: 'رادار JAXA ALOS PALSAR-2 (موجة L) · اختراق عميق 23.6 سم',
+    formula: 'γ° L-Band HH/HV = 10·log10(DN²) - 83 dB',
     interpretationFr:
-      'Évalue la rugosité de surface, les réflecteurs angulaires enfouis et la cohérence linéaire.',
+      'Onde longue 23.6 cm pénétrant les sols secs (1–3 m) pour révéler cavités, murs et structures enfouies.',
     interpretationAr:
-      'يقيّم خشونة السطح والعاكسات الزاوية المدفونة والاستمرارية الخطية تحت الغطاء الجاف.',
+      'موجة رادارية طويلة (23.6 سم) تخترق التربة الجافة (1–3 م) لكشف الفراغات والجدران والهياكل المدفونة.',
     stops: [
-      { value: -18.0, color: '#0d0887' },
-      { value: -15.4, color: '#6a00a8' },
-      { value: -12.8, color: '#b12a90' },
-      { value: -10.1, color: '#e16462' },
-      { value: -7.5, color: '#f0f921' },
+      { value: -20.0, color: '#0f172a' },
+      { value: -15.5, color: '#1d4ed8' },
+      { value: -11.0, color: '#0d9488' },
+      { value: -7.0, color: '#10b981' },
+      { value: -3.0, color: '#facc15' },
+    ],
+  },
+  sentinel1_sar: {
+    id: 'sentinel1_sar',
+    shortLabelFr: 'Sentinel-1 C',
+    shortLabelAr: 'رادار S1',
+    labelFr: 'ESA Sentinel-1 C-Band RTC · Réflecteurs & Subsidence',
+    labelAr: 'رادار Sentinel-1 (موجة C) · الهياكل والهبوط الموضعي',
+    formula: '0.45·σ°_VV + 0.55·σ°_VH (dB) · Double polarisation',
+    interpretationFr:
+      'Isole les échos angulaires dièdres (murs/caches denses) et la micro-subsidence au-dessus des cavités.',
+    interpretationAr:
+      'يعزل الانعكاسات الزاوية الحادة (جدران وكتل مدفونة) والهبوط الموضعي فوق أسقف التجاويف.',
+    stops: [
+      { value: -22.0, color: '#08101c' },
+      { value: -17.0, color: '#0369a1' },
+      { value: -12.0, color: '#0ea5e9' },
+      { value: -7.5, color: '#22d3ee' },
+      { value: -3.0, color: '#fde047' },
+    ],
+  },
+  ferric_oxide: {
+    id: 'ferric_oxide',
+    shortLabelFr: 'Oxydes L8/9',
+    shortLabelAr: 'أكاسيد L8/9',
+    labelFr: 'NASA/USGS Landsat-8/9 · Oxydes Ferriques & Minéralisation',
+    labelAr: 'لاندسات 8/9 · مؤشر أكاسيد الحديد والتمعدن السطحي',
+    formula: 'OLI Red (B4) / Blue (B2) · Halos d’oxydes & remblais',
+    interpretationFr:
+      'Détecte les halos d’oxydes de fer, filons minéralisés et terres rubéfiées remaniées autour des caches.',
+    interpretationAr:
+      'يرصد هالات أكاسيد الحديد والعروق المعدنية والتربة المحمرة المعاد ردمها حول الدفائن.',
+    stops: [
+      { value: 0.7, color: '#0f172a' },
+      { value: 1.15, color: '#7c2d12' },
+      { value: 1.6, color: '#c2410c' },
+      { value: 2.1, color: '#f97316' },
+      { value: 2.6, color: '#fef08a' },
     ],
   },
   geophysical: {
     id: 'geophysical',
     shortLabelFr: 'Géophysique',
     shortLabelAr: 'جيوفيزياء',
-    labelFr: 'Dérivées Géophysiques · Micro-Relief & Courbure',
-    labelAr: 'المشتقات الجيوفيزيائية · التضاريس الدقيقة والانحناء',
-    formula: 'Pente · Courbure Laplacienne · Indice Linéament DEM',
+    labelFr: 'Copernicus DEM TanDEM-X · Micro-Relief & Courbure',
+    labelAr: 'رادار تضاريس TanDEM-X · المشتقات الجيوفيزيائية والانحناء',
+    formula: 'TPI (5×5) · Courbure Laplacienne · DEM Radar 30m',
     interpretationFr:
       'Identifie les micro-dépressions d’effondrement (matmouras/galeries) et tertres anthropiques.',
     interpretationAr:
       'يكشف الانخفاضات الدقيقة الناتجة عن الهبوط (المطامير/السراديب) والركام الاصطناعي.',
     stops: [
-      { value: 0.0, color: '#0f172a' },
-      { value: 0.25, color: '#1d4ed8' },
+      { value: -2.5, color: '#172554' },
+      { value: -0.8, color: '#1d4ed8' },
       { value: 0.5, color: '#10b981' },
-      { value: 0.75, color: '#f59e0b' },
-      { value: 1.0, color: '#ef4444' },
+      { value: 2.0, color: '#f59e0b' },
+      { value: 3.5, color: '#ef4444' },
     ],
   },
   thermal: {
     id: 'thermal',
-    shortLabelFr: 'Thermique LST',
-    shortLabelAr: 'حراري LST',
-    labelFr: 'Signature Thermique LST · Inertie & Contraste ΔT',
-    labelAr: 'البصمة الحرارية LST · القصور الحراري وتباين ΔT',
-    formula: 'ΔLST (°C) · Albédo, émissivité SWIR & éclairement DEM',
+    shortLabelFr: 'Thermique L8/9',
+    shortLabelAr: 'حراري L8/9',
+    labelFr: 'NASA/USGS Landsat-8/9 TIRS-2 · Thermique IR Réelle (ΔT)',
+    labelAr: 'لاندسات 8/9 الحراري TIRS-2 · تباين الحرارة الحقيقية ΔT',
+    formula: 'Band 10 LWIR (10.9 µm) · ΔLST (°C) = LST - LST_moy',
     interpretationFr:
-      'Révèle les anomalies thermiques diurnes : cavités sèches ou murs retenant la chaleur différemment.',
+      'Mesure directe infrarouge thermique : cavités sèches (air piégé) vs masses enfouies à forte inertie.',
     interpretationAr:
-      'يكشف التباينات الحرارية السطحية حيث تحتفظ الفراغات الجافة أو الجدران المدفونة بالحرارة بشكل مختلف.',
+      'قياس مباشر بالأشعة تحت الحمراء الحرارية لكشف تباين الهواء المحبوس بالفراغات مقابل الكتل المدفونة.',
     stops: [
-      { value: -3.5, color: '#1e3a8a' },
+      { value: -4.0, color: '#1e3a8a' },
       { value: -1.5, color: '#38bdf8' },
       { value: 0.0, color: '#e2e8f0' },
-      { value: 1.8, color: '#f97316' },
-      { value: 3.5, color: '#dc2626' },
+      { value: 2.0, color: '#f97316' },
+      { value: 4.5, color: '#dc2626' },
     ],
   },
   similarity: {
@@ -211,7 +335,7 @@ export const LAYER_CONFIGS: Record<SpectralLayerKey, LayerConfig> = {
     shortLabelAr: 'التشابه',
     labelFr: 'Carte de Similarité · Points de Référence',
     labelAr: 'خريطة التشابه الطيفي والراداري مع نقاط المرجع',
-    formula: 'exp(-0.42 · d²(S2 · PALSAR · Géophysique · LST))',
+    formula: 'cos(S2 · PALSAR-2 · S1 · Landsat · DEM)',
     interpretationFr:
       'Localise les secteurs présentant la plus forte similitude spectrale, radar et thermique avec les points de référence.',
     interpretationAr:
@@ -228,13 +352,16 @@ export const LAYER_CONFIGS: Record<SpectralLayerKey, LayerConfig> = {
 
 export const LAYER_ORDER: SpectralLayerKey[] = [
   'anomaly',
-  'ndvi',
-  'ndwi',
+  'palsar',
+  'sentinel1_sar',
+  'thermal',
+  'ferric_oxide',
+  'geophysical',
   'swir1_nir',
   'swir2_swir1',
-  'palsar',
-  'geophysical',
-  'thermal',
+  'clay_carbonate',
+  'ndvi',
+  'ndwi',
   'similarity',
 ];
 

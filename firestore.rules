@@ -1,0 +1,149 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Pillar 3: Hardened global primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Pillar 2 & 5: Validation Blueprint for ScanArchive
+    function isValidScanArchive(data) {
+      return data.keys().hasAll([
+          'ownerId', 'siteName', 'regionLabel', 'centerLat', 'centerLon', 'bbox',
+          'precisionMode', 'cavitiesCount', 'cachesCount', 'topGoldScorePct',
+          'topSilverScorePct', 'coregResidualM', 'convergenceGrade', 'notes',
+          'status', 'targets', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'siteName', 'regionLabel', 'centerLat', 'centerLon', 'bbox',
+          'precisionMode', 'cavitiesCount', 'cachesCount', 'topGoldScorePct',
+          'topSilverScorePct', 'coregResidualM', 'convergenceGrade', 'notes',
+          'status', 'targets', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.siteName is string && data.siteName.size() >= 1 && data.siteName.size() <= 120
+        && data.regionLabel is string && data.regionLabel.size() >= 1 && data.regionLabel.size() <= 120
+        && data.centerLat is number && data.centerLat >= -90 && data.centerLat <= 90
+        && data.centerLon is number && data.centerLon >= -180 && data.centerLon <= 180
+        && data.bbox is list && data.bbox.size() == 4
+        && data.bbox[0] is number && data.bbox[1] is number && data.bbox[2] is number && data.bbox[3] is number
+        && data.precisionMode is string && data.precisionMode in ['standard', 'high_precision', 'ultra_forensic']
+        && data.cavitiesCount is number && data.cavitiesCount >= 0 && data.cavitiesCount <= 500
+        && data.cachesCount is number && data.cachesCount >= 0 && data.cachesCount <= 500
+        && data.topGoldScorePct is number && data.topGoldScorePct >= 0 && data.topGoldScorePct <= 100
+        && data.topSilverScorePct is number && data.topSilverScorePct >= 0 && data.topSilverScorePct <= 100
+        && data.coregResidualM is number && data.coregResidualM >= 0 && data.coregResidualM <= 50
+        && data.convergenceGrade is string && data.convergenceGrade in ['A+', 'A', 'B']
+        && data.notes is string && data.notes.size() <= 1200
+        && data.status is string && data.status in ['active', 'verified_field', 'archived']
+        && data.targets is list && data.targets.size() <= 20
+        && (data.targets.size() == 0 || data.targets[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Pillar 2 & 5: Validation Blueprint for SignatureLibrary
+    function isValidSignatureLibrary(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'matchClass', 'points', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'matchClass', 'points', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.matchClass is string && data.matchClass in ['all', 'well', 'matmoura', 'toufri_jalat']
+        && data.points is list && data.points.size() >= 1 && data.points.size() <= 40
+        && data.points[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Collection: /scanArchives/{archiveId}
+    match /scanArchives/{archiveId} {
+      allow get: if isVerifiedUser()
+        && isValidId(archiveId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidScanArchive(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(archiveId)
+        && isValidScanArchive(incoming())
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'archived'
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['siteName', 'notes', 'updatedAt'])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(archiveId)
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Collection: /signatureLibraries/{libraryId}
+    match /signatureLibraries/{libraryId} {
+      allow get: if isVerifiedUser()
+        && isValidId(libraryId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isVerifiedUser()
+        && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(libraryId)
+        && isValidSignatureLibrary(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(libraryId)
+        && isValidSignatureLibrary(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'matchClass', 'points', 'updatedAt'])
+        );
+
+      allow delete: if isVerifiedUser()
+        && isValidId(libraryId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

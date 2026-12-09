@@ -1,0 +1,22 @@
+# Dependencies & build artifacts (rebuilt cleanly inside Docker)
+node_modules
+dist
+dev-dist
+bun.lock
+
+# Local environment secrets (never bake into Cloud Run image)
+.env
+.env.local
+.env.*.local
+
+# Git, AI Studio, Playwright, logs & tests
+.git
+.gitignore
+.aistudio
+.playwright-cli
+*.log
+**/*.test.ts
+firestore.rules.test.ts
+
+# Unused legacy Python prototype folder
+backend

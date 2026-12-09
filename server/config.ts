@@ -1,11 +1,22 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
+import {
+  loadSentinelHubConfig,
+  type SentinelHubConfig,
+} from '../src/services/sentinelHub.ts';
+import {
+  DEFAULT_AWS_ANALYSER_URL,
+  normalizeAwsAnalyserUrl,
+} from './services/awsAnalyserClient.ts';
 
 export interface ServerConfig {
   port: number;
-  pythonPort: number;
-  pythonOrigin: string;
-  venvPython: string;
+  geospatialApiUrl: string;
+  awsAnalyserUrl: string;
+  awsAnalyserApiKey: string;
+  openTopographyApiKey: string;
+  sentinelHub: SentinelHubConfig;
   isProduction: boolean;
   awsRegion: string;
   s3ExportBucket: string;
@@ -20,23 +31,43 @@ export interface ServerConfig {
 const RUNTIME_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
 export function loadServerConfig(): ServerConfig {
-  const port = Number(process.env.PORT || 3000);
-  const pythonPort = Number(process.env.PYTHON_PORT || 8001);
+  const parsedPort = Number.parseInt(process.env.PORT ?? '', 10);
+  const port = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3000;
+
+  const distIndexPath = path.resolve(process.cwd(), 'dist/index.html');
+  const isProduction =
+    process.env.NODE_ENV === 'production' ||
+    (process.env.NODE_ENV !== 'development' && fs.existsSync(distIndexPath));
+
+  const geospatialApiUrl = (process.env.GEOSPATIAL_API_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+
+  const awsAnalyserUrl = normalizeAwsAnalyserUrl(
+    process.env.AWS_ANALYSER_API_URL || DEFAULT_AWS_ANALYSER_URL,
+  );
+  const awsAnalyserApiKey = (process.env.AWS_ANALYSER_API_KEY || '').trim();
+  const openTopographyApiKey = (process.env.OPENTOPOGRAPHY_API_KEY || '').trim();
+
+  const sentinelHub = loadSentinelHubConfig();
+
   return {
     port,
-    pythonPort,
-    pythonOrigin: `http://127.0.0.1:${pythonPort}`,
-    venvPython: path.resolve(process.cwd(), '.venv/bin/python'),
-    isProduction: process.env.NODE_ENV === 'production',
-    awsRegion: process.env.AWS_REGION || 'eu-west-3',
+    geospatialApiUrl,
+    awsAnalyserUrl,
+    awsAnalyserApiKey,
+    openTopographyApiKey,
+    sentinelHub,
+    isProduction,
+    awsRegion: process.env.AWS_REGION || 'eu-north-1',
     s3ExportBucket: process.env.S3_EXPORT_BUCKET || '',
     apiGatewayBasePath: process.env.API_GATEWAY_BASE_PATH || '/api',
     sessionSecret: process.env.AUTH_SESSION_SECRET || RUNTIME_SESSION_SECRET,
     sessionTtlSec: 60 * 60 * 24, // 24 hours
-    adminEmail: (process.env.AUTH_ADMIN_EMAIL || 'scanmaroc@far.ma').trim().toLowerCase(),
-    adminPasscodeOverride: process.env.AUTH_ADMIN_PASSCODE || '',
-    // Irreversible scrypt digest for initial institutional account (overridden by AUTH_ADMIN_PASSCODE when set)
+    adminEmail: (process.env.ATLASSAT_OPERATOR_EMAIL || 'scanmaroc@atlas.ma').trim().toLowerCase(),
+    adminPasscodeOverride: process.env.ATLASSAT_OPERATOR_PASSCODE || '',
+    // Irreversible scrypt digest for initial institutional account (overridden by ATLASSAT_OPERATOR_PASSCODE when set)
     defaultScryptDigest:
-      'atlassat_far_ma_v1_salt:4514da95e2c3f34997b3bbc5a4241b43205158bf8626938824ff50ac82a6f3cb380af19c4531d2baf24a798d397927068ce76c41162ed27b680999bec91b001a',
+      'atlassat_atlas_ma_v2_salt:2854af523af91a04fbfa89efb8c89d28e5a7527bdc30cde5a83eb3ac00542fb7a15423e4fbb89ec36d4e22de54fbf5baadd099f9896db765aae76e2c5f7cc2aa',
   };
 }

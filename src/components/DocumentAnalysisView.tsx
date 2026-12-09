@@ -5,10 +5,12 @@ import {
   FileText,
   Globe2,
   Languages,
+  Library,
   Loader2,
   MapPin,
   Mountain,
   Radar,
+  Radio,
   Ruler,
   ScrollText,
   Sparkles,
@@ -26,6 +28,10 @@ import type {
 } from '../types/document';
 import type { Language } from '../types/geospatial';
 import { DOCUMENT_SAMPLE_PRESETS } from '../utils/documentAnalysis';
+import { detectSignsInText, type AnalyzedSignReport } from '../utils/signsEngine';
+import { FieldEquipmentGuidePanel } from './FieldEquipmentGuidePanel';
+import { OpenSourceArchivesPanel } from './OpenSourceArchivesPanel';
+import { SignsSciencePanel } from './SignsSciencePanel';
 
 interface DocumentAnalysisViewProps {
   lang: Language;
@@ -33,6 +39,13 @@ interface DocumentAnalysisViewProps {
   onResultChange: (res: DocumentAnalysisResult | null) => void;
   selectedCandidateId: string | null;
   onViewCandidateOnMap: (candidate: MoroccoCandidateZone, triggerScan: boolean) => void;
+  onInspectPlace1m?: (lat: number, lon: number, label: string) => void;
+  anchorLat?: number;
+  anchorLon?: number;
+  analyzedSigns?: AnalyzedSignReport[];
+  onAddSign?: (report: AnalyzedSignReport) => void;
+  onRemoveSign?: (id: string) => void;
+  onProjectSignToMap?: (report: AnalyzedSignReport, triggerScan: boolean) => void;
 }
 
 export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
@@ -41,11 +54,19 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
   onResultChange,
   selectedCandidateId,
   onViewCandidateOnMap,
+  onInspectPlace1m,
+  anchorLat = 31.4167,
+  anchorLon = -7.75,
+  analyzedSigns = [],
+  onAddSign,
+  onRemoveSign,
+  onProjectSignToMap,
 }) => {
   const t = TRANSLATIONS[lang];
   const isRtl = lang === 'ar';
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [docSubTab, setDocSubTab] = useState<'documents' | 'opensource' | 'signs' | 'equipment'>('documents');
   const [title, setTitle] = useState('');
   const [sourceLanguage, setSourceLanguage] = useState<DocumentLanguageOption>('auto');
   const [regionHint, setRegionHint] = useState('');
@@ -61,6 +82,14 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
   );
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const detectedSignsFromDoc = React.useMemo(
+    () =>
+      detectSignsInText(
+        `${text} ${result?.translation_ar ?? ''} ${result?.extracted_transcription ?? ''}`,
+      ),
+    [text, result],
+  );
 
   const handleFileUpload = async (ev: React.ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0];
@@ -167,17 +196,143 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
   return (
     <section
       data-testid="document-analysis-view"
-      className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden bg-[#07090E]"
+      className="flex-1 flex flex-col min-h-0 overflow-hidden bg-[#05070B]"
     >
+      {/* Clean Sub-Workspace Switcher: Taqyid Documents vs Archaeological Signs Science */}
+      <div className="shrink-0 bg-[#070A10] border-b border-[#1A2333] px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="tablist"
+          aria-label={isRtl ? 'الوثائق وعلم الإشارات' : 'Documents & Signes'}
+          className="flex items-center gap-1 bg-[#05070B] border border-[#1E2A3D] rounded-sm p-0.5"
+        >
+          <button
+            type="button"
+            role="tab"
+            data-testid="doc-subtab-documents"
+            aria-selected={docSubTab === 'documents'}
+            onClick={() => setDocSubTab('documents')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-[2px] flex items-center gap-1.5 cursor-pointer transition-colors ${
+              docSubTab === 'documents'
+                ? 'bg-[#D4A43A]/20 text-[#F0CC73] border border-[#D4A43A]/60'
+                : 'text-slate-400 hover:text-slate-100 border border-transparent'
+            }`}
+          >
+            <ScrollText className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>{isRtl ? 'التقييدات ووثائق الكنوز' : 'Manuscrits & Taqyids'}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="doc-subtab-opensource"
+            aria-selected={docSubTab === 'opensource'}
+            onClick={() => setDocSubTab('opensource')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-[2px] flex items-center gap-1.5 cursor-pointer transition-colors ${
+              docSubTab === 'opensource'
+                ? 'bg-sky-500/20 text-sky-200 border border-sky-400/65'
+                : 'text-slate-400 hover:text-slate-100 border border-transparent'
+            }`}
+          >
+            <Library className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {isRtl ? 'وضع Open-Source · الأرشيفات القديمة' : 'Mode Open-Source · Archives'}
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="doc-subtab-signs"
+            aria-selected={docSubTab === 'signs'}
+            onClick={() => setDocSubTab('signs')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-[2px] flex items-center gap-1.5 cursor-pointer transition-colors ${
+              docSubTab === 'signs'
+                ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-500/60'
+                : 'text-slate-400 hover:text-slate-100 border border-transparent'
+            }`}
+          >
+            <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {isRtl ? 'علم الإشارات والرموز الصخرية' : 'Science des Signes Rupestres'} ({analyzedSigns.length})
+            </span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            data-testid="doc-subtab-equipment"
+            aria-selected={docSubTab === 'equipment'}
+            onClick={() => setDocSubTab('equipment')}
+            className={`px-3 py-1.5 text-xs font-medium rounded-[2px] flex items-center gap-1.5 cursor-pointer transition-colors ${
+              docSubTab === 'equipment'
+                ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/60'
+                : 'text-slate-400 hover:text-slate-100 border border-transparent'
+            }`}
+          >
+            <Radio className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>
+              {isRtl ? 'علوم الأسياخ و XP Xtrem Hunter' : 'Asyakh & XP Xtrem Hunter'}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2">
+          {docSubTab === 'documents' && text.trim().length >= 5 && (
+            <button
+              type="button"
+              data-testid="doc-send-to-opensource-btn"
+              onClick={() => setDocSubTab('opensource')}
+              className="text-[11px] text-sky-200 hover:text-white bg-sky-500/15 border border-sky-400/45 rounded-sm px-2.5 py-1 flex items-center gap-1.5 cursor-pointer"
+            >
+              <Library className="w-3.5 h-3.5 shrink-0" />
+              <span>
+                {isRtl ? 'بحث تلقائي في الأرشيفات القديمة (Open-Source)' : 'Chercher dans les Archives Open-Source'}
+              </span>
+            </button>
+          )}
+
+          {detectedSignsFromDoc.length > 0 && docSubTab === 'documents' && (
+            <button
+              type="button"
+              onClick={() => setDocSubTab('signs')}
+              className="text-[11px] text-cyan-300 hover:text-cyan-200 bg-cyan-500/10 border border-cyan-500/35 rounded-sm px-2.5 py-1 cursor-pointer"
+            >
+              {isRtl
+                ? `تم رصد ${detectedSignsFromDoc.length} إشارات في النص (${detectedSignsFromDoc.map((s) => s.nameAr).slice(0, 2).join(' · ')}) — فتح المختبر`
+                : `${detectedSignsFromDoc.length} signe(s) détecté(s) dans le texte — Ouvrir le labo`}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {docSubTab === 'opensource' ? (
+        <OpenSourceArchivesPanel
+          lang={lang}
+          initialQuery={text}
+          initialRegionHint={regionHint}
+          onViewCandidateOnMap={onViewCandidateOnMap}
+          onInspectPlace1m={onInspectPlace1m}
+        />
+      ) : docSubTab === 'signs' ? (
+        <SignsSciencePanel
+          lang={lang}
+          anchorLat={anchorLat}
+          anchorLon={anchorLon}
+          analyzedSigns={analyzedSigns}
+          onAddSign={(rep) => onAddSign?.(rep)}
+          onRemoveSign={(id) => onRemoveSign?.(id)}
+          onProjectSignToMap={(rep, scan) => onProjectSignToMap?.(rep, scan)}
+        />
+      ) : docSubTab === 'equipment' ? (
+        <FieldEquipmentGuidePanel lang={lang} />
+      ) : (
+        <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
       {/* Left Input Column */}
       <form
         onSubmit={handleAnalyze}
-        className="w-full lg:w-[440px] shrink-0 bg-[#0B0F17] border-b lg:border-b-0 lg:border-e border-slate-800 p-4 sm:p-5 overflow-y-auto space-y-4"
+        className="w-full lg:w-[440px] shrink-0 bg-[#0A0E15] border-b lg:border-b-0 lg:border-e border-[#1A2333] p-4 sm:p-5 overflow-y-auto space-y-4"
       >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-amber-300">
+          <div className="flex items-center gap-2 text-[#D4A43A]">
             <ScrollText className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <h1 className="text-sm font-semibold tracking-tight text-slate-100">
+            <h1 className="font-display text-sm font-semibold tracking-wide text-slate-100">
               {t.docSectionTitle}
             </h1>
           </div>
@@ -458,6 +613,17 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
                     </span>
                   </div>
                 </div>
+                {result.aws_analyser?.connected && (
+                  <span
+                    data-testid="doc-aws-analyser-badge"
+                    dir="ltr"
+                    title={`POST ${result.aws_analyser.endpoint} · HTTP ${result.aws_analyser.http_status} · ${result.aws_analyser.latency_ms}ms`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[10px] shrink-0 text-amber-200 bg-amber-950/45 border border-amber-500/45 rounded-[2px] font-semibold"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-[1px] bg-amber-400 shrink-0" aria-hidden="true" />
+                    <span>AWS /analyser: POST {result.aws_analyser.http_status ?? 200}</span>
+                  </span>
+                )}
               </div>
 
               <div className="p-2.5 bg-amber-500/8 border border-amber-500/30 rounded text-[11px] text-amber-200/90 leading-relaxed flex items-start gap-2">
@@ -766,6 +932,8 @@ export const DocumentAnalysisView: React.FC<DocumentAnalysisViewProps> = ({
           </div>
         )}
       </div>
+        </div>
+      )}
     </section>
   );
 };

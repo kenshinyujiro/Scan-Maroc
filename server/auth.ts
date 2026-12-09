@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
-import type { ServerConfig } from './config';
+import type { ServerConfig } from './config.ts';
 
 export const SESSION_COOKIE_NAME = 'atlassat_session';
 

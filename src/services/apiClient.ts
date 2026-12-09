@@ -5,7 +5,9 @@ import type {
   Language,
   Pass1Response,
   PrecisionMode,
+  ReferenceMatchClass,
   ReferencePointInput,
+  SatelliteConstellationId,
 } from '../types/geospatial';
 
 export interface AuthUser {
@@ -119,6 +121,8 @@ export const scanApi = {
     precision_mode: PrecisionMode;
     scene_id?: string;
     reference_points?: ReferencePointInput[];
+    reference_match_class?: ReferenceMatchClass;
+    satellites?: SatelliteConstellationId[];
   }) =>
     apiRequest<Pass1Response>('/api/analyze/pass1', {
       method: 'POST',
@@ -132,10 +136,69 @@ export const scanApi = {
     }),
 };
 
+export interface CopernicusLiveStatus {
+  configured: boolean;
+  connected: boolean;
+  provider: 'cdse' | 'sentinel-hub';
+  sentinel2Live: boolean;
+  sentinel1Live: boolean;
+  sentinel2Bytes: number;
+  sentinel1Bytes: number;
+}
+
+export const copernicusApi = {
+  getStatus: () =>
+    apiRequest<CopernicusLiveStatus>('/api/copernicus/status', {
+      method: 'GET',
+      skipUnauthorizedNotify: true,
+    }),
+};
+
 export const documentApi = {
   analyze: (payload: AnalyzeDocumentRequest) =>
     apiRequest<DocumentAnalysisResult>('/api/analyze-document', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+};
+
+export interface AwsAnalyserDirectResponse {
+  ok: boolean;
+  aws_analyser: import('../types/geospatial').AwsAnalyserTelemetry;
+  data: unknown;
+}
+
+export const awsAnalyserApi = {
+  analyze: (payload: Record<string, unknown>) =>
+    apiRequest<AwsAnalyserDirectResponse>('/api/analyser', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const aiReviewApi = {
+  reviewTarget: (payload: Record<string, unknown>) =>
+    apiRequest<import('../types/geospatial').MultiAiCrossReviewResult>('/api/ai/multi-review', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const spotApi = {
+  inspect1m: (payload: { lat: number; lon: number; scan_id?: string; deep_verify?: boolean }) =>
+    apiRequest<import('../types/geospatial').SpotInspection1mResult>('/api/inspect-spot', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const openSourceArchiveApi = {
+  search: (payload: import('../types/openSourceArchive').OpenSourceArchiveSearchRequest) =>
+    apiRequest<import('../types/openSourceArchive').OpenSourceArchiveSearchResult>(
+      '/api/opensource-archives/search',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+    ),
 };

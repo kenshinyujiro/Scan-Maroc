@@ -1,6 +1,6 @@
-import type { BBox } from '../types/geospatial';
-import type { MoroccoCandidateZone } from '../types/document';
-import { metersToBbox } from './geo';
+import type { BBox } from '../types/geospatial.ts';
+import type { MoroccoCandidateZone } from '../types/document.ts';
+import { metersToBbox } from './geo.ts';
 
 /** Rough bounding limits covering Morocco */
 export const MOROCCO_BOUNDS = {

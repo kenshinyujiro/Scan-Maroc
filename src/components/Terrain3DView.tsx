@@ -15,6 +15,8 @@ import {
 
 interface Terrain3DViewProps {
   surferGrid?: SurferGrid3D;
+  fieldGrid?: SurferGrid3D | null;
+  fieldLabel?: string | null;
   patch?: ReliefPatch3D;
   targetId?: string;
   elevationM?: number;
@@ -26,6 +28,8 @@ interface Terrain3DViewProps {
 
 export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   surferGrid,
+  fieldGrid = null,
+  fieldLabel = null,
   patch,
   targetId = 'C-1',
   elevationM = 400,
@@ -44,6 +48,15 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   const [expanded, setExpanded] = useState(false);
   const [hoveredMarker, setHoveredMarker] = useState<ProjectedSurferMarker | null>(null);
 
+  useEffect(() => {
+    if (fieldGrid) {
+      setMode('field_1m');
+    } else if (mode === 'field_1m') {
+      setMode(initialMode);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fieldGrid]);
+
   const compactCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const modalCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const projectedMarkersRef = useRef<ProjectedSurferMarker[]>([]);
@@ -54,6 +67,7 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   });
 
   const activeGrid: SurferGrid3D = useMemo(() => {
+    if (mode === 'field_1m' && fieldGrid) return fieldGrid;
     if (surferGrid) return surferGrid;
     if (patch) {
       return {
@@ -91,7 +105,7 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
       palsar: Array.from({ length: 10 }, () => Array(10).fill(-14)),
       similarity: Array.from({ length: 10 }, () => Array(10).fill(0)),
     };
-  }, [surferGrid, patch, elevationM]);
+  }, [surferGrid, fieldGrid, mode, patch, elevationM]);
 
   const elevRange = useMemo(() => {
     let min = Infinity;
@@ -109,6 +123,14 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
   }, [activeGrid, elevationM]);
 
   const modeOptions: Array<{ id: SurferSurfaceMode; label: string }> = [
+    ...(fieldGrid
+      ? [
+          {
+            id: 'field_1m' as const,
+            label: lang === 'ar' ? 'ميداني 1m²' : 'Terrain 1m²',
+          },
+        ]
+      : []),
     { id: 'anomaly', label: t.surferModeAnomaly },
     { id: 'ndvi', label: t.surferModeNdvi },
     { id: 'ndwi', label: t.surferModeNdwi },
@@ -538,7 +560,14 @@ export const Terrain3DView: React.FC<Terrain3DViewProps> = ({
         className="bg-[#07090E] border border-slate-800 rounded-md p-2.5 space-y-2"
       >
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-semibold text-cyan-300">{t.surfer3DTitle}</span>
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[11px] font-semibold text-cyan-300 truncate">{t.surfer3DTitle}</span>
+            {mode === 'field_1m' && fieldLabel && (
+              <span className="text-[10px] font-mono text-[#F0CC73] truncate">
+                · {fieldLabel}
+              </span>
+            )}
+          </div>
           <div className="flex items-center gap-2 shrink-0">
             <span dir="ltr" className="text-[10px] font-mono text-slate-400 tabular-nums">
               {elevRange.min.toFixed(0)}–{elevRange.max.toFixed(0)} m

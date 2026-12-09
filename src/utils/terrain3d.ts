@@ -10,7 +10,8 @@ export type SurferSurfaceMode =
   | 'thermal'
   | 'geophysical'
   | 'palsar'
-  | 'similarity';
+  | 'similarity'
+  | 'field_1m';
 
 export interface ProjectedVertex {
   sx: number;
@@ -143,6 +144,11 @@ export function getTerrainCellColor(
     if (t < 0.5) return lerpColor([15, 23, 42], [16, 185, 129], t * 2);
     return lerpColor([16, 185, 129], [239, 68, 68], (t - 0.5) * 2);
   }
+  if (mode === 'field_1m') {
+    if (t < 0.35) return lerpColor([10, 22, 40], [6, 182, 212], t / 0.35);
+    if (t < 0.72) return lerpColor([6, 182, 212], [212, 164, 58], (t - 0.35) / 0.37);
+    return lerpColor([212, 164, 58], [254, 240, 138], (t - 0.72) / 0.28);
+  }
   // anomaly / relief / swir1_nir: Surfer obsidian -> cyan -> amber -> highlight peak
   if (t < 0.35) return lerpColor([18, 28, 48], [14, 116, 144], t / 0.35);
   if (t < 0.72) return lerpColor([14, 116, 144], [245, 158, 11], (t - 0.35) / 0.37);
@@ -155,6 +161,9 @@ function normalizeMatrixValue(
   minV: number,
   maxV: number,
 ): number {
+  if (mode === 'field_1m') {
+    return Math.max(0, Math.min(1, (val - minV) / Math.max(maxV - minV, 1e-4)));
+  }
   if (mode === 'anomaly') return Math.max(0, Math.min(1, val / 3.0));
   if (mode === 'ndvi') return Math.max(0, Math.min(1, (val + 0.15) / 0.95));
   if (mode === 'ndwi') return Math.max(0, Math.min(1, (val + 0.55) / 1.1));

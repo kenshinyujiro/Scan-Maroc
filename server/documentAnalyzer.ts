@@ -3,12 +3,12 @@ import type {
   AnalyzeDocumentRequest,
   DocumentAnalysisResult,
   MoroccoCandidateZone,
-} from '../src/types/document';
+} from '../src/types/document.ts';
 import {
   deduplicateMoroccoCandidates,
   estimateHistoricalUnitMeters,
   isInsideMoroccoBounds,
-} from '../src/utils/documentAnalysis';
+} from '../src/utils/documentAnalysis.ts';
 
 interface GeminiDocumentExtraction {
   detected_language_fr: string;

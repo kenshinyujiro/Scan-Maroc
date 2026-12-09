@@ -1,32 +1,43 @@
-# Use a Node.js base image
-FROM node:22-slim
+# Multi-stage full-stack Node.js 22 container for Google Cloud Run
+# Serves both the built Vite React SPA (dist/) and Express geospatial/AI backend on $PORT (default 8080)
+FROM node:22-slim AS builder
 
-# Install Python 3, pip, and clean up apt cache to keep image small
-RUN apt-get update && apt-get install -y \
-    python3 \
-    python3-pip \
-    && rm -rf /var/lib/apt/lists/*
-
-# Set working directory
 WORKDIR /app
 
-# Copy package files and install Node.js dependencies
-COPY package*.json ./
-RUN npm ci --only=production
+# Install dependencies first for Docker layer caching
+COPY package.json ./
+RUN npm install --no-audit --no-fund
 
-# Copy Python requirements and install Python dependencies
-# (Make sure backend/requirements.txt exists if you have python dependencies)
-COPY backend/requirements.txt ./backend/
-RUN pip3 install --no-cache-dir -r backend/requirements.txt --break-system-packages
-
-# Copy the rest of the application files
+# Copy application source (filtered by .dockerignore)
 COPY . .
 
-# Set environment variables
-ENV PORT=3000
+# Verify TypeScript types and build production frontend bundle (dist/)
+RUN npm run lint && npm run build
 
-# Expose port 3000
-EXPOSE 3000
+# Strip devDependencies for a smaller, faster-starting Cloud Run image
+RUN npm prune --omit=dev
 
-# Start the application
-CMD ["npm", "start"]
+FROM node:22-slim AS runner
+
+WORKDIR /app
+
+ENV NODE_ENV=production
+ENV PORT=8080
+
+COPY --from=builder --chown=node:node /app/package.json ./
+COPY --from=builder --chown=node:node /app/node_modules ./node_modules
+COPY --from=builder --chown=node:node /app/dist ./dist
+COPY --from=builder --chown=node:node /app/server.ts ./server.ts
+COPY --from=builder --chown=node:node /app/server ./server
+COPY --from=builder --chown=node:node /app/src/services ./src/services
+COPY --from=builder --chown=node:node /app/src/utils ./src/utils
+COPY --from=builder --chown=node:node /app/src/types ./src/types
+COPY --from=builder --chown=node:node /app/public ./public
+COPY --from=builder --chown=node:node /app/firebase-applet-config.json ./firebase-applet-config.json
+
+USER node
+
+EXPOSE 8080
+
+# Cloud Run injects $PORT dynamically at runtime; server.ts binds 0.0.0.0:$PORT
+CMD ["node", "server.ts"]

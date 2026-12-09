@@ -11,17 +11,18 @@ import { loadServerConfig } from './config';
 
 test('verifyOperatorCredentials validates exact institutional credentials and rejects wrong inputs', () => {
   const cfg = loadServerConfig();
-  assert.equal(verifyOperatorCredentials('scanmaroc@far.ma', 'Maroc2026@', cfg), true);
-  assert.equal(verifyOperatorCredentials('  SCANMAROC@FAR.MA ', 'Maroc2026@', cfg), true);
-  assert.equal(verifyOperatorCredentials('scanmaroc@far.ma', 'wrongpass', cfg), false);
-  assert.equal(verifyOperatorCredentials('other@far.ma', 'Maroc2026@', cfg), false);
+  assert.equal(verifyOperatorCredentials('scanmaroc@atlas.ma', 'Marocatlas2026@', cfg), true);
+  assert.equal(verifyOperatorCredentials('  SCANMAROC@ATLAS.MA ', 'Marocatlas2026@', cfg), true);
+  assert.equal(verifyOperatorCredentials('scanmaroc@atlas.ma', 'wrongpass', cfg), false);
+  assert.equal(verifyOperatorCredentials('scanmaroc@far.ma', 'Maroc2026@', cfg), false);
+  assert.equal(verifyOperatorCredentials('other@atlas.ma', 'Marocatlas2026@', cfg), false);
 });
 
 test('signSessionToken and verifySessionToken enforce signature integrity and expiry', () => {
   const secret = 'test_hmac_secret_value';
   const now = 1_700_000_000_000;
   const user: AuthSessionUser = {
-    email: 'scanmaroc@far.ma',
+    email: 'scanmaroc@atlas.ma',
     role: 'operator',
     displayNameFr: 'Opérateur AtlasSat Maroc',
     displayNameAr: 'مشغّل أطلس سات المغرب',
@@ -30,7 +31,7 @@ test('signSessionToken and verifySessionToken enforce signature integrity and ex
   };
 
   const token = signSessionToken(user, secret);
-  assert.equal(verifySessionToken(token, secret, now + 1000)?.email, 'scanmaroc@far.ma');
+  assert.equal(verifySessionToken(token, secret, now + 1000)?.email, 'scanmaroc@atlas.ma');
   assert.equal(verifySessionToken(token, 'wrong_secret', now + 1000), null);
   assert.equal(verifySessionToken(token + 'x', secret, now + 1000), null);
   assert.equal(verifySessionToken(token, secret, now + 70_000), null);
